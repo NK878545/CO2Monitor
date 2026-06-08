@@ -34,19 +34,19 @@
  * </table>
  */
 
-#ifndef DRIVER_SCD4X_INTERFACE_H
-#define DRIVER_SCD4X_INTERFACE_H
+#ifndef DRIVER_COZIR_INTERFACE_H
+#define DRIVER_COZIR_INTERFACE_H
 
-#include "driver_scd4x.h"
+#include <driver_cozir.h>
 
 #ifdef __cplusplus
 extern "C"{
 #endif
 
 /**
- * @defgroup scd4x_interface_driver scd4x interface driver function
- * @brief    scd4x interface driver modules
- * @ingroup  scd4x_driver
+ * @defgroup cozir_interface_driver cozir interface driver function
+ * @brief    cozir interface driver modules
+ * @ingroup  cozir_driver
  * @{
  */
 
@@ -57,7 +57,7 @@ extern "C"{
  *         - 1 iic init failed
  * @note   none
  */
-uint8_t scd4x_interface_iic_init(void);
+uint8_t cozir_interface_iic_init(void);
 
 /**
  * @brief  interface iic bus deinit
@@ -66,7 +66,7 @@ uint8_t scd4x_interface_iic_init(void);
  *         - 1 iic deinit failed
  * @note   none
  */
-uint8_t scd4x_interface_iic_deinit(void);
+uint8_t cozir_interface_iic_deinit(void);
 
 /**
  * @brief     interface iic bus write command
@@ -78,7 +78,7 @@ uint8_t scd4x_interface_iic_deinit(void);
  *            - 1 write failed
  * @note      none
  */
-uint8_t scd4x_interface_iic_write_cmd(uint8_t addr, uint8_t *buf, uint16_t len);
+uint8_t cozir_interface_iic_write_cmd(uint8_t addr, uint8_t *buf, uint16_t len);
 
 /**
  * @brief      interface iic bus read command
@@ -90,21 +90,21 @@ uint8_t scd4x_interface_iic_write_cmd(uint8_t addr, uint8_t *buf, uint16_t len);
  *             - 1 read failed
  * @note       none
  */
-uint8_t scd4x_interface_iic_read_cmd(uint8_t addr, uint8_t *buf, uint16_t len);
+uint8_t cozir_interface_iic_read_cmd(uint8_t addr, uint8_t *buf, uint16_t len);
 
 /**
  * @brief     interface delay ms
  * @param[in] ms time
  * @note      none
  */
-void scd4x_interface_delay_ms(uint32_t ms);
+void cozir_interface_delay_ms(uint32_t ms);
 
 /**
  * @brief     interface print format data
  * @param[in] fmt format data
  * @note      none
  */
-void scd4x_interface_debug_print(const char *const fmt, ...);
+void cozir_interface_debug_print(const char *const fmt, ...);
 
 /**
  * @}

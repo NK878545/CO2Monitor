@@ -34,7 +34,7 @@
  * </table>
  */
 
-#include "driver_scd4x_interface.h"
+#include <driver_cozir_interface.h>
 
 /**
  * @brief  interface iic bus init
@@ -43,7 +43,7 @@
  *         - 1 iic init failed
  * @note   none
  */
-uint8_t scd4x_interface_iic_init(void)
+uint8_t cozir_interface_iic_init(void)
 {
     return 0;
 }
@@ -55,7 +55,7 @@ uint8_t scd4x_interface_iic_init(void)
  *         - 1 iic deinit failed
  * @note   none
  */
-uint8_t scd4x_interface_iic_deinit(void)
+uint8_t cozir_interface_iic_deinit(void)
 {
     return 0;
 }
@@ -70,7 +70,7 @@ uint8_t scd4x_interface_iic_deinit(void)
  *            - 1 write failed
  * @note      none
  */
-uint8_t scd4x_interface_iic_write_cmd(uint8_t addr, uint8_t *buf, uint16_t len)
+uint8_t cozir_interface_iic_write_cmd(uint8_t addr, uint8_t *buf, uint16_t len)
 {
     return 0;
 }
@@ -85,7 +85,7 @@ uint8_t scd4x_interface_iic_write_cmd(uint8_t addr, uint8_t *buf, uint16_t len)
  *             - 1 read failed
  * @note       none
  */
-uint8_t scd4x_interface_iic_read_cmd(uint8_t addr, uint8_t *buf, uint16_t len)
+uint8_t cozir_interface_iic_read_cmd(uint8_t addr, uint8_t *buf, uint16_t len)
 {
     return 0;
 }
@@ -95,7 +95,7 @@ uint8_t scd4x_interface_iic_read_cmd(uint8_t addr, uint8_t *buf, uint16_t len)
  * @param[in] ms time
  * @note      none
  */
-void scd4x_interface_delay_ms(uint32_t ms)
+void cozir_interface_delay_ms(uint32_t ms)
 {
 
 }
@@ -105,7 +105,7 @@ void scd4x_interface_delay_ms(uint32_t ms)
  * @param[in] fmt format data
  * @note      none
  */
-void scd4x_interface_debug_print(const char *const fmt, ...)
+void cozir_interface_debug_print(const char *const fmt, ...)
 {
     
 }
