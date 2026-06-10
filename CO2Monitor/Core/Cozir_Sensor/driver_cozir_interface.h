@@ -71,6 +71,7 @@ extern "C"{
  */
 uint8_t cozir_interface_iic_init(void);
 
+
 /**
  * @brief  interface iic bus deinit
  * @return status code
@@ -79,6 +80,7 @@ uint8_t cozir_interface_iic_init(void);
  * @note   none
  */
 uint8_t cozir_interface_iic_deinit(void);
+
 
 /**
  * @brief     interface iic bus write command
@@ -92,6 +94,7 @@ uint8_t cozir_interface_iic_deinit(void);
  */
 uint8_t cozir_interface_iic_write_cmd(uint8_t addr, uint8_t *buf, uint16_t len);
 
+
 /**
  * @brief      interface iic bus read command
  * @param[in]  addr iic device write address
@@ -104,12 +107,14 @@ uint8_t cozir_interface_iic_write_cmd(uint8_t addr, uint8_t *buf, uint16_t len);
  */
 uint8_t cozir_interface_iic_read_cmd(uint8_t addr, uint8_t *buf, uint16_t len);
 
+
 /**
  * @brief     interface delay ms
  * @param[in] ms time
  * @note      none
  */
 void cozir_interface_delay_ms(uint32_t ms);
+
 
 /**
  * @brief     interface print format data

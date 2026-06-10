@@ -47,6 +47,11 @@
  */
 
 #include "driver_cozir_interface.h"
+#include "main.h"
+
+
+extern I2C_HandleTypeDef hi2c3;
+
 
 /**
  * @brief  interface iic bus init
@@ -60,6 +65,7 @@ uint8_t cozir_interface_iic_init(void)
     return 0;
 }
 
+
 /**
  * @brief  interface iic bus deinit
  * @return status code
@@ -71,6 +77,7 @@ uint8_t cozir_interface_iic_deinit(void)
 {
     return 0;
 }
+
 
 /**
  * @brief     interface iic bus write command
@@ -84,8 +91,14 @@ uint8_t cozir_interface_iic_deinit(void)
  */
 uint8_t cozir_interface_iic_write_cmd(uint8_t addr, uint8_t *buf, uint16_t len)
 {
+	if (HAL_I2C_Master_Transmit(&hi2c3, (uint16_t) addr, buf, len, 1000) != HAL_OK)
+	{
+		return 1;
+	}
+
     return 0;
 }
+
 
 /**
  * @brief      interface iic bus read command
@@ -99,8 +112,14 @@ uint8_t cozir_interface_iic_write_cmd(uint8_t addr, uint8_t *buf, uint16_t len)
  */
 uint8_t cozir_interface_iic_read_cmd(uint8_t addr, uint8_t *buf, uint16_t len)
 {
+	if (HAL_I2C_Master_Receive(&hi2c3, (uint16_t) addr, buf, len, 1000) != HAL_OK)
+	{
+		return 1;
+	}
+
     return 0;
 }
+
 
 /**
  * @brief     interface delay ms
@@ -111,6 +130,7 @@ void cozir_interface_delay_ms(uint32_t ms)
 {
 
 }
+
 
 /**
  * @brief     interface print format data

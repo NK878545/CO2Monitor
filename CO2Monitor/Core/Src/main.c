@@ -22,6 +22,7 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include <stdio.h>
+#include "driver_cozir_interface.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -45,7 +46,8 @@ I2C_HandleTypeDef hi2c3;
 UART_HandleTypeDef hlpuart1;
 
 /* USER CODE BEGIN PV */
-
+static cozir_handle_t gs_handle;        /**< cozir handle */
+uint16_t co2_ppm;
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -62,19 +64,50 @@ static void MX_LPUART1_UART_Init(void);
 int _write(int fd, char* ptr, int len)
 {
 	HAL_StatusTypeDef hstatus;
+
 	if (fd == 1 || fd == 2)
 	{
 		hstatus = HAL_UART_Transmit(&hlpuart1, (uint8_t *) ptr, len, HAL_MAX_DELAY);
+
 		if(hstatus == HAL_OK)
 		{
 			return len;
 		}
+
 		else
 		{
 			return -1;
 		}
+
 	}
+
 	return -1;
+}
+
+
+uint8_t sensor_init()
+{
+	uint8_t res;
+    /* link functions */
+    DRIVER_COZIR_LINK_INIT(&gs_handle, cozir_handle_t);
+    DRIVER_COZIR_LINK_IIC_INIT(&gs_handle, cozir_interface_iic_init);
+    DRIVER_COZIR_LINK_IIC_DEINIT(&gs_handle, cozir_interface_iic_deinit);
+    DRIVER_COZIR_LINK_IIC_WRITE_COMMAND(&gs_handle, cozir_interface_iic_write_cmd);
+    DRIVER_COZIR_LINK_IIC_READ_COMMAND(&gs_handle, cozir_interface_iic_read_cmd);
+    DRIVER_COZIR_LINK_DELAY_MS(&gs_handle, cozir_interface_delay_ms);
+    DRIVER_COZIR_LINK_DEBUG_PRINT(&gs_handle, cozir_interface_debug_print);
+
+    /* cozir init */
+    res = cozir_init(&gs_handle);
+
+    if (res != 0)
+    {
+        printf("cozir: init failed.\n");
+
+        return 1;
+    }
+
+    return 0;
 }
 /* USER CODE END 0 */
 
@@ -110,7 +143,13 @@ int main(void)
   MX_I2C3_Init();
   MX_LPUART1_UART_Init();
   /* USER CODE BEGIN 2 */
-  printf("Hello World!\r\n");
+  uint8_t res = sensor_init();
+
+  if(res != 0)
+  {
+	  printf("Error, sensor init failed\r\n");
+  }
+
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -120,6 +159,17 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
+	  HAL_Delay(3800);
+	  res = cozir_get_co2(&gs_handle, &co2_ppm);
+	  printf("CO2: %u ppm\r\n", co2_ppm);
+	  HAL_Delay(10);
+	  HAL_GPIO_WritePin(COZ_PWR_GPIO_Port, COZ_PWR_Pin, GPIO_PIN_SET);
+	  HAL_GPIO_WritePin(COZ_PU_GPIO_Port, COZ_PU_Pin, GPIO_PIN_RESET);
+	  HAL_I2C_DeInit(&hi2c3);
+	  HAL_Delay(1000);
+	  HAL_GPIO_WritePin(COZ_PWR_GPIO_Port, COZ_PWR_Pin, GPIO_PIN_RESET);
+	  HAL_GPIO_WritePin(COZ_PU_GPIO_Port, COZ_PU_Pin, GPIO_PIN_SET);
+	  MX_I2C3_Init();
   }
   /* USER CODE END 3 */
 }
@@ -238,7 +288,7 @@ static void MX_LPUART1_UART_Init(void)
   /* USER CODE END LPUART1_Init 1 */
   hlpuart1.Instance = LPUART1;
   hlpuart1.Init.BaudRate = 9600;
-  hlpuart1.Init.WordLength = UART_WORDLENGTH_7B;
+  hlpuart1.Init.WordLength = UART_WORDLENGTH_8B;
   hlpuart1.Init.StopBits = UART_STOPBITS_1;
   hlpuart1.Init.Parity = UART_PARITY_NONE;
   hlpuart1.Init.Mode = UART_MODE_TX_RX;
@@ -262,6 +312,7 @@ static void MX_LPUART1_UART_Init(void)
   */
 static void MX_GPIO_Init(void)
 {
+  GPIO_InitTypeDef GPIO_InitStruct = {0};
   /* USER CODE BEGIN MX_GPIO_Init_1 */
 
   /* USER CODE END MX_GPIO_Init_1 */
@@ -269,6 +320,25 @@ static void MX_GPIO_Init(void)
   /* GPIO Ports Clock Enable */
   __HAL_RCC_GPIOC_CLK_ENABLE();
   __HAL_RCC_GPIOA_CLK_ENABLE();
+
+  /*Configure GPIO pin Output Level */
+  HAL_GPIO_WritePin(COZ_PWR_GPIO_Port, COZ_PWR_Pin, GPIO_PIN_RESET);
+
+  /*Configure GPIO pin Output Level */
+  HAL_GPIO_WritePin(COZ_PU_GPIO_Port, COZ_PU_Pin, GPIO_PIN_SET);
+
+  /*Configure GPIO pin : COZ_RDY_Pin */
+  GPIO_InitStruct.Pin = COZ_RDY_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  HAL_GPIO_Init(COZ_RDY_GPIO_Port, &GPIO_InitStruct);
+
+  /*Configure GPIO pins : COZ_PWR_Pin COZ_PU_Pin */
+  GPIO_InitStruct.Pin = COZ_PWR_Pin|COZ_PU_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+  HAL_GPIO_Init(GPIOC, &GPIO_InitStruct);
 
   /* USER CODE BEGIN MX_GPIO_Init_2 */
 

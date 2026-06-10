@@ -57,6 +57,12 @@ void Error_Handler(void);
 /* USER CODE END EFP */
 
 /* Private defines -----------------------------------------------------------*/
+#define COZ_RDY_Pin GPIO_PIN_8
+#define COZ_RDY_GPIO_Port GPIOC
+#define COZ_PWR_Pin GPIO_PIN_10
+#define COZ_PWR_GPIO_Port GPIOC
+#define COZ_PU_Pin GPIO_PIN_12
+#define COZ_PU_GPIO_Port GPIOC
 
 /* USER CODE BEGIN Private defines */
 
