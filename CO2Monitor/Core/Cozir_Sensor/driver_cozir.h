@@ -32,6 +32,18 @@
  * <tr><th>Date        <th>Version  <th>Author      <th>Description
  * <tr><td>2023/09/25  <td>1.0      <td>Shifeng Li  <td>first upload
  * </table>
+ *
+ * @file      driver_cozir.h
+ * @brief     driver cozir header file
+ * @version   1.0.0
+ * @author    NK
+ * @date      2026-06-10
+ *
+ * <h3>history</h3>
+ * <table>
+ * <tr><th>Date        <th>Version  <th>Author      <th>Description
+ * <tr><td>2026/06/10  <td>1.0      <td>NK		    <td>modified for cozir blink 5000
+ * </table>
  */
 
 #ifndef DRIVER_COZIR_H
@@ -69,9 +81,11 @@ typedef struct cozir_handle_s
     void (*delay_ms)(uint32_t ms);                                             /**< point to a delay_ms function address */
     void (*debug_print)(const char *const fmt, ...);                           /**< point to a debug_print function address */
     uint8_t inited;                                                            /**< inited flag */
-    uint8_t type;                                                              /**< chip type */
 } cozir_handle_t;
 
+/**
+ * @}
+ */
 
 /**
  * @defgroup cozir_link_driver cozir link driver function
@@ -160,6 +174,7 @@ typedef struct cozir_handle_s
  */
 uint8_t cozir_init(cozir_handle_t *handle);
 
+
 /**
  * @brief     close the chip
  * @param[in] *handle pointer to a cozir handle structure
@@ -168,62 +183,124 @@ uint8_t cozir_init(cozir_handle_t *handle);
  *            - 1 iic deinit failed
  *            - 2 handle is NULL
  *            - 3 handle is not initialized
- *            - 4 stop periodic measurement failed
  * @note      none
  */
 uint8_t cozir_deinit(cozir_handle_t *handle);
 
 
 /**
- * @brief      read data
+ * @brief      get co2 data
  * @param[in]  *handle pointer to a cozir handle structure
- * @param[out] *co2_raw pointer to a co2 raw buffer
- * @param[out] *co2_ppm pointer to a co2 ppm buffer
- * @param[out] *temperature_raw pointer to a temperature raw buffer
- * @param[out] *temperature_s pointer to a temperature buffer
- * @param[out] *humidity_raw pointer to a humidity raw buffer
- * @param[out] *humidity_s pointer to a humidity buffer
+ * @param[out] *co2_value to be read
  * @return     status code
  *             - 0 success
- *             - 1 read failed
+ *             - 1 get co2_value failed
  *             - 2 handle is NULL
  *             - 3 handle is not initialized
- *             - 4 crc is error
- *             - 5 data is not ready
  * @note       none
  */
-uint8_t cozir_read(cozir_handle_t *handle, uint16_t *co2_raw, uint16_t *co2_ppm,
-                   uint16_t *temperature_raw, float *temperature_s,
-                   uint16_t *humidity_raw, float *humidity_s);
+uint8_t cozir_get_co2(cozir_handle_t *handle, uint16_t *co2_value);
 
 
 /**
- * @brief     set temperature offset
+ * @brief     set automatic self calibration status
  * @param[in] *handle pointer to a cozir handle structure
- * @param[in] offset temperature offset
+ * @param[in] status to be written
+ * - 0x00 = disabled
+ * - 0x02 = enabled
  * @return    status code
  *            - 0 success
- *            - 1 set temperature offset failed
+ *            - 1 set automatic self calibration failed
  *            - 2 handle is NULL
  *            - 3 handle is not initialized
  * @note      none
  */
-uint8_t cozir_set_temperature_offset(cozir_handle_t *handle, uint16_t offset);
+uint8_t cozir_set_automatic_self_calibration(cozir_handle_t *handle, uint8_t status);
+
 
 /**
- * @brief      get temperature offset
+ * @brief      get automatic self calibration status
  * @param[in]  *handle pointer to a cozir handle structure
- * @param[out] *offset pointer to a temperature offset buffer
+ * @param[out] *status to be read
+ * - 0x00 = disabled
+ * - 0x02 = enabled
  * @return     status code
  *             - 0 success
- *             - 1 get temperature offset failed
+ *             - 1 get automatic self calibration failed
  *             - 2 handle is NULL
  *             - 3 handle is not initialized
- *             - 4 crc is error
  * @note       none
  */
-uint8_t cozir_get_temperature_offset(cozir_handle_t *handle, uint16_t *offset);
+uint8_t cozir_get_automatic_self_calibration(cozir_handle_t *handle, uint8_t *status);
 
+
+/**
+ * @brief     set automatic nPulses value
+ * @param[in] *handle pointer to a cozir handle structure
+ * @param[in] nPulses_value number of nPulses to be written
+ * @return    status code
+ *            - 0 success
+ *            - 1 set nPulses failed
+ *            - 2 handle is NULL
+ *            - 3 handle is not initialized
+ * @note      none
+ */
+uint8_t cozir_set_nPulses(cozir_handle_t *handle, uint16_t nPulses_value);
+
+
+/**
+ * @brief      get nPulses value
+ * @param[in]  *handle pointer to a cozir handle structure
+ * @param[out] *nPulses_value to be read
+ * @return     status code
+ *             - 0 success
+ *             - 1 get nPulses failed
+ *             - 2 handle is NULL
+ *             - 3 handle is not initialized
+ * @note       none
+ */
+uint8_t cozir_get_nPulses(cozir_handle_t *handle, uint16_t *nPulses_value);
+
+
+/**
+ * @brief     set co2 value for zero in fresh air
+ * @param[in] *handle pointer to a cozir handle structure
+ * @param[in] co2_value to be written
+ * @return    status code
+ *            - 0 success
+ *            - 1 set co2_value failed
+ *            - 2 handle is NULL
+ *            - 3 handle is not initialized
+ * @note      none
+ */
+uint8_t cozir_set_co2_in_fresh_air(cozir_handle_t *handle, uint16_t co2_value);
+
+
+/**
+ * @brief     get co2 value for zero in fresh air
+ * @param[in] *handle pointer to a cozir handle structure
+ * @param[in] *co2_value to be read
+ * @return    status code
+ *            - 0 success
+ *            - 1 get co2_value failed failed
+ *            - 2 handle is NULL
+ *            - 3 handle is not initialized
+ * @note      none
+ */
+uint8_t cozir_get_co2_in_fresh_air(cozir_handle_t *handle, uint16_t *co2_value);
+
+
+/**
+ * @brief     sets the zero point for fresh air
+ * @param[in] *handle pointer to a cozir handle structure
+ * @return    status code
+ *            - 0 success
+ *            - 1 set zero point in fresh air failed
+ *            - 2 handle is NULL
+ *            - 3 handle is not initialized
+ * @note      none
+ */
+uint8_t cozir_set_zero_point_in_fresh_air(cozir_handle_t *handle);
 
 /**
  * @}

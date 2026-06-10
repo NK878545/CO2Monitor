@@ -32,9 +32,21 @@
  * <tr><th>Date        <th>Version  <th>Author      <th>Description
  * <tr><td>2023/09/25  <td>1.0      <td>Shifeng Li  <td>first upload
  * </table>
+ *
+ * @file      driver_cozir_interface_template.c
+ * @brief     driver cozir interface template source file
+ * @version   1.0.0
+ * @author    NK
+ * @date      2026-06-10
+ *
+ * <h3>history</h3>
+ * <table>
+ * <tr><th>Date        <th>Version  <th>Author      <th>Description
+ * <tr><td>2026/06/10  <td>1.0      <td>NK		    <td>modified for cozir blink 5000
+ * </table>
  */
 
-#include <driver_cozir_interface.h>
+#include "driver_cozir_interface.h"
 
 /**
  * @brief  interface iic bus init
