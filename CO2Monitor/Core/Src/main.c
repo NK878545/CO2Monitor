@@ -163,12 +163,18 @@ int main(void)
 	  res = cozir_get_co2(&gs_handle, &co2_ppm);
 	  printf("CO2: %u ppm\r\n", co2_ppm);
 	  HAL_Delay(10);
+	  /* deactivate sensor power supply */
 	  HAL_GPIO_WritePin(COZ_PWR_GPIO_Port, COZ_PWR_Pin, GPIO_PIN_SET);
+	  /* Deactivate i2c pull ups */
 	  HAL_GPIO_WritePin(COZ_PU_GPIO_Port, COZ_PU_Pin, GPIO_PIN_RESET);
+	  /* deactivate the i2c bus */
 	  HAL_I2C_DeInit(&hi2c3);
 	  HAL_Delay(1000);
+	  /* activate sensor power supply */
 	  HAL_GPIO_WritePin(COZ_PWR_GPIO_Port, COZ_PWR_Pin, GPIO_PIN_RESET);
+	  /* activate i2c pull ups */
 	  HAL_GPIO_WritePin(COZ_PU_GPIO_Port, COZ_PU_Pin, GPIO_PIN_SET);
+	  /* activate the i2c bus */
 	  MX_I2C3_Init();
   }
   /* USER CODE END 3 */
