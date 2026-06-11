@@ -23,7 +23,8 @@
 /* USER CODE BEGIN Includes */
 #include <stdio.h>
 #include "driver_cozir_interface.h"
-#include "EPD_Test.h"
+#include "GUI_Paint.h"
+#include "EPD_2in13_V4.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -33,7 +34,7 @@
 
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
-
+#define IMAGESIZE ((EPD_2in13_V4_WIDTH % 8 == 0)? (EPD_2in13_V4_WIDTH / 8 ): (EPD_2in13_V4_WIDTH / 8 + 1)) * EPD_2in13_V4_HEIGHT
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
@@ -51,6 +52,9 @@ SPI_HandleTypeDef hspi1;
 /* USER CODE BEGIN PV */
 static cozir_handle_t gs_handle;        /**< cozir handle */
 uint16_t co2_ppm;
+UBYTE co2_monitor_image[IMAGESIZE];
+uint8_t refresh_counter = 0;
+uint8_t loop_counter = 0;
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -150,12 +154,15 @@ int main(void)
   /* USER CODE BEGIN 2 */
   uint8_t res = sensor_init();
 
-  if(res != 0)
+  if (res != 0)
   {
 	  printf("Error, sensor init failed\r\n");
   }
 
-  EPD_test();
+  Paint_NewImage(co2_monitor_image, EPD_2in13_V4_WIDTH, EPD_2in13_V4_HEIGHT, 90, WHITE);
+  Paint_SelectImage(co2_monitor_image);
+  Paint_Clear(WHITE);
+  Paint_DrawString_EN(0, 0, "CO2:    ppm", &Font24, BLACK, WHITE);
 
   /* USER CODE END 2 */
 
@@ -176,7 +183,50 @@ int main(void)
 	  HAL_GPIO_WritePin(COZ_PU_GPIO_Port, COZ_PU_Pin, GPIO_PIN_RESET);
 	  /* deactivate the i2c bus */
 	  HAL_I2C_DeInit(&hi2c3);
-	  HAL_Delay(1000);
+
+
+	  Paint_ClearWindows(68, 0, 136, 23, WHITE);
+	  Paint_DrawNum(68, 0, co2_ppm, &Font24, WHITE, BLACK);
+
+	  if (DEV_Module_Init() != 0)
+	  {
+		  printf("Error during display init");
+	  }
+
+	  if (refresh_counter == 0)
+	  {
+		  printf("Starting full refresh\r\n");
+		  EPD_2in13_V4_Init();
+		  EPD_2in13_V4_Clear();
+		  EPD_2in13_V4_Display(co2_monitor_image);
+		  refresh_counter = 5;
+	  }
+
+	  else
+	  {
+		  printf("Starting partial refresh\r\n");
+		  EPD_2in13_V4_Init_Fast();
+		  EPD_2in13_V4_Display_Partial(co2_monitor_image);
+		  refresh_counter --;
+	  }
+
+	  EPD_2in13_V4_Sleep();
+	  DEV_Delay_ms(2000);
+	  DEV_Module_Exit();
+
+	  loop_counter ++;
+
+	  if (loop_counter == 10)
+	  {
+		  EPD_2in13_V4_Init();
+		  EPD_2in13_V4_Clear();
+		  EPD_2in13_V4_Sleep();
+		  DEV_Delay_ms(2000);
+		  DEV_Module_Exit();
+		  break;
+	  }
+
+
 	  /* activate sensor power supply */
 	  HAL_GPIO_WritePin(COZ_PWR_GPIO_Port, COZ_PWR_Pin, GPIO_PIN_RESET);
 	  /* activate i2c pull ups */
