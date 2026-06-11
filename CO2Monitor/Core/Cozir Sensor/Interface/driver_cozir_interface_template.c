@@ -46,8 +46,8 @@
  * </table>
  */
 
-#include "driver_cozir_interface.h"
 #include "main.h"
+#include "driver_cozir_interface.h"
 
 
 extern I2C_HandleTypeDef hi2c3;
