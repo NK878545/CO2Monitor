@@ -50,4 +50,11 @@ void EPD_2in13_V4_Display_Partial(UBYTE *Image);
 void EPD_2in13_V4_Sleep(void);
 
 
+/**
+ * @brief     sends the imagebuffer to the backup ram
+ * @param[in] *image pointer to the imagebuffer
+ * @note      none
+ */
+void send_image_to_backup_ram(UBYTE *image);
+
 #endif

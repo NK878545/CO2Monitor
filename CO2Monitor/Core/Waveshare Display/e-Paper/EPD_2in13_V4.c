@@ -368,3 +368,26 @@ void EPD_2in13_V4_Sleep(void)
 	EPD_2in13_V4_SendData(0x01); 
 	DEV_Delay_ms(100);
 }
+
+
+/**
+ * @brief     sends the image buffer to the backup ram (0x26)
+ * @param[in] *image pointer to the image buffer
+ * @note      needs to be called before partially refreshing
+ * the display, otherwise the refresh will not work properly
+ */
+void send_image_to_backup_ram(UBYTE *image)
+{
+	UWORD Width, Height;
+    Width = (EPD_2in13_V4_WIDTH % 8 == 0)? (EPD_2in13_V4_WIDTH / 8 ): (EPD_2in13_V4_WIDTH / 8 + 1);
+    Height = EPD_2in13_V4_HEIGHT;
+    EPD_2in13_V4_SendCommand(0x26);
+
+    for (UWORD j = 0; j < Height; j++)
+    {
+        for (UWORD i = 0; i < Width; i++)
+        {
+			EPD_2in13_V4_SendData(image[i + j * Width]);
+		}
+	}
+}

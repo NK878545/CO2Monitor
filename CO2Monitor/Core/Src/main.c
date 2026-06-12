@@ -117,6 +117,7 @@ uint8_t sensor_init()
 
     return 0;
 }
+
 /* USER CODE END 0 */
 
 /**
@@ -185,9 +186,6 @@ int main(void)
 	  HAL_I2C_DeInit(&hi2c3);
 
 
-	  Paint_ClearWindows(68, 0, 136, 23, WHITE);
-	  Paint_DrawNum(68, 0, co2_ppm, &Font24, WHITE, BLACK);
-
 	  if (DEV_Module_Init() != 0)
 	  {
 		  printf("Error during display init");
@@ -197,7 +195,9 @@ int main(void)
 	  {
 		  printf("Starting full refresh\r\n");
 		  EPD_2in13_V4_Init();
-		  EPD_2in13_V4_Clear();
+		  Paint_ClearWindows(68, 0, 136, 23, WHITE);
+		  Paint_DrawNum(68, 0, co2_ppm, &Font24, WHITE, BLACK);
+		  //EPD_2in13_V4_Clear();
 		  EPD_2in13_V4_Display(co2_monitor_image);
 		  refresh_counter = 5;
 	  }
@@ -206,6 +206,9 @@ int main(void)
 	  {
 		  printf("Starting partial refresh\r\n");
 		  EPD_2in13_V4_Init_Fast();
+		  send_image_to_backup_ram(co2_monitor_image);
+		  Paint_ClearWindows(68, 0, 136, 23, WHITE);
+		  Paint_DrawNum(68, 0, co2_ppm, &Font24, WHITE, BLACK);
 		  EPD_2in13_V4_Display_Partial(co2_monitor_image);
 		  refresh_counter --;
 	  }
