@@ -51,9 +51,10 @@ void EPD_2in13_V4_Sleep(void);
 
 
 /**
- * @brief     sends the imagebuffer to the backup ram
- * @param[in] *image pointer to the imagebuffer
- * @note      none
+ * @brief     sends the image buffer to the backup ram (0x26)
+ * @param[in] *image pointer to the image buffer
+ * @note      needs to be called before partially refreshing
+ * the display, otherwise the refresh will not work properly
  */
 void send_image_to_backup_ram(UBYTE *image);
 
