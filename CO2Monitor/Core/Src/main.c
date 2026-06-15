@@ -188,77 +188,91 @@ int main(void)
 	  HAL_RTC_GetTime(&hrtc, &sTime, RTC_FORMAT_BIN);
 	  HAL_RTC_GetDate(&hrtc, &sDate, RTC_FORMAT_BIN);
 
-	  snprintf(time_buf, sizeof(time_buf), "%02d:%02d", sTime.Hours, sTime.Minutes);
-	  snprintf(date_buf, sizeof(date_buf), "%02d/%02d", sDate.Date, sDate.Month);
-
-	  HAL_Delay(3800);
-	  res = cozir_get_co2(&gs_handle, &co2_ppm);
-	  printf("CO2: %u ppm\r\n", co2_ppm);
-	  HAL_Delay(10);
-	  /* deactivate sensor power supply */
-	  HAL_GPIO_WritePin(COZ_PWR_GPIO_Port, COZ_PWR_Pin, GPIO_PIN_SET);
-	  /* Deactivate i2c pull ups */
-	  HAL_GPIO_WritePin(COZ_PU_GPIO_Port, COZ_PU_Pin, GPIO_PIN_RESET);
-	  /* deactivate the i2c bus */
-	  HAL_I2C_DeInit(&hi2c3);
-
-
-	  if (DEV_Module_Init() != 0)
+	  if ((sDate.WeekDay != RTC_WEEKDAY_SATURDAY && sDate.WeekDay != RTC_WEEKDAY_SUNDAY) && (sTime.Hours >= 8 && sTime.Hours < 20))
 	  {
-		  printf("Error during display init");
-	  }
+		  snprintf(time_buf, sizeof(time_buf), "%02d:%02d", sTime.Hours, sTime.Minutes);
+		  snprintf(date_buf, sizeof(date_buf), "%02d/%02d", sDate.Date, sDate.Month);
 
-	  if (refresh_counter == 0)
-	  {
-		  printf("Starting full refresh\r\n");
-		  EPD_2in13_V4_Init();
-		  Paint_ClearWindows(68, 0, 136, 23, WHITE);
-		  Paint_ClearWindows(85, 24, 170, 71, WHITE);
-		  Paint_DrawNum(68, 0, co2_ppm, &Font24, WHITE, BLACK);
-		  Paint_DrawString_EN(85, 24, date_buf, &Font24, BLACK, WHITE);
-		  Paint_DrawString_EN(85, 48, time_buf, &Font24, BLACK, WHITE);
-		  //EPD_2in13_V4_Clear();
-		  EPD_2in13_V4_Display(co2_monitor_image);
-		  refresh_counter = 5;
-	  }
+		  /* activate sensor power supply */
+		  HAL_GPIO_WritePin(COZ_PWR_GPIO_Port, COZ_PWR_Pin, GPIO_PIN_RESET);
+		  /* activate i2c pull ups */
+		  HAL_GPIO_WritePin(COZ_PU_GPIO_Port, COZ_PU_Pin, GPIO_PIN_SET);
+		  /* activate the i2c bus */
+		  MX_I2C3_Init();
+		  HAL_Delay(3800);
+		  res = cozir_get_co2(&gs_handle, &co2_ppm);
+		  printf("CO2: %u ppm\r\n", co2_ppm);
+		  HAL_Delay(10);
+		  /* deactivate sensor power supply */
+		  HAL_GPIO_WritePin(COZ_PWR_GPIO_Port, COZ_PWR_Pin, GPIO_PIN_SET);
+		  /* Deactivate i2c pull ups */
+		  HAL_GPIO_WritePin(COZ_PU_GPIO_Port, COZ_PU_Pin, GPIO_PIN_RESET);
+		  /* deactivate the i2c bus */
+		  HAL_I2C_DeInit(&hi2c3);
 
-	  else
-	  {
-		  printf("Starting partial refresh\r\n");
-		  EPD_2in13_V4_Init_Fast();
-		  send_image_to_backup_ram(co2_monitor_image);
-		  Paint_ClearWindows(68, 0, 136, 23, WHITE);
-		  Paint_ClearWindows(85, 24, 170, 71, WHITE);
-		  Paint_DrawNum(68, 0, co2_ppm, &Font24, WHITE, BLACK);
-		  Paint_DrawString_EN(85, 24, date_buf, &Font24, BLACK, WHITE);
-		  Paint_DrawString_EN(85, 48, time_buf, &Font24, BLACK, WHITE);
-		  EPD_2in13_V4_Display_Partial(co2_monitor_image);
-		  refresh_counter --;
-	  }
 
-	  EPD_2in13_V4_Sleep();
-	  DEV_Delay_ms(2000);
-	  DEV_Module_Exit();
+		  if (DEV_Module_Init() != 0)
+		  {
+			  printf("Error during display init");
+		  }
 
-	  loop_counter ++;
+		  if (refresh_counter == 0)
+		  {
+			  printf("Starting full refresh\r\n");
+			  EPD_2in13_V4_Init();
+			  Paint_ClearWindows(68, 0, 136, 23, WHITE);
+			  Paint_ClearWindows(85, 24, 170, 71, WHITE);
+			  Paint_DrawNum(68, 0, co2_ppm, &Font24, WHITE, BLACK);
+			  Paint_DrawString_EN(85, 24, date_buf, &Font24, BLACK, WHITE);
+			  Paint_DrawString_EN(85, 48, time_buf, &Font24, BLACK, WHITE);
+			  //EPD_2in13_V4_Clear();
+			  EPD_2in13_V4_Display(co2_monitor_image);
+			  refresh_counter = 5;
+		  }
 
-	  if (loop_counter == 100)
-	  {
-		  EPD_2in13_V4_Init();
-		  EPD_2in13_V4_Clear();
+		  else
+		  {
+			  printf("Starting partial refresh\r\n");
+			  EPD_2in13_V4_Init_Fast();
+			  send_image_to_backup_ram(co2_monitor_image);
+			  Paint_ClearWindows(68, 0, 136, 23, WHITE);
+			  Paint_ClearWindows(85, 24, 170, 71, WHITE);
+			  Paint_DrawNum(68, 0, co2_ppm, &Font24, WHITE, BLACK);
+			  Paint_DrawString_EN(85, 24, date_buf, &Font24, BLACK, WHITE);
+			  Paint_DrawString_EN(85, 48, time_buf, &Font24, BLACK, WHITE);
+			  EPD_2in13_V4_Display_Partial(co2_monitor_image);
+			  refresh_counter --;
+		  }
+
 		  EPD_2in13_V4_Sleep();
 		  DEV_Delay_ms(2000);
 		  DEV_Module_Exit();
-		  break;
+
+		  loop_counter ++;
+
+		  if (loop_counter == 1)
+		  {
+			  EPD_2in13_V4_Init();
+			  EPD_2in13_V4_Clear();
+			  EPD_2in13_V4_Sleep();
+			  DEV_Delay_ms(2000);
+			  DEV_Module_Exit();
+			  break;
+		  }
+
+		  HAL_RTCEx_SetWakeUpTimer_IT(&hrtc, 9, RTC_WAKEUPCLOCK_CK_SPRE_16BITS);
 	  }
 
+	  printf("About to enter Stop2\r\n");
+	  HAL_SuspendTick();
+	  HAL_PWREx_EnterSTOP2Mode(PWR_STOPENTRY_WFI);
+	  SystemClock_Config();
+	  HAL_ResumeTick();
+	  HAL_RTCEx_DeactivateWakeUpTimer(&hrtc);
+	  HAL_Delay(1);
+	  printf("Coming out of Stop2\r\n");
 
-	  /* activate sensor power supply */
-	  HAL_GPIO_WritePin(COZ_PWR_GPIO_Port, COZ_PWR_Pin, GPIO_PIN_RESET);
-	  /* activate i2c pull ups */
-	  HAL_GPIO_WritePin(COZ_PU_GPIO_Port, COZ_PU_Pin, GPIO_PIN_SET);
-	  /* activate the i2c bus */
-	  MX_I2C3_Init();
+
   }
   /* USER CODE END 3 */
 }
@@ -413,6 +427,7 @@ static void MX_RTC_Init(void)
 
   RTC_TimeTypeDef sTime = {0};
   RTC_DateTypeDef sDate = {0};
+  RTC_AlarmTypeDef sAlarm = {0};
 
   /* USER CODE BEGIN RTC_Init 1 */
 
@@ -422,8 +437,8 @@ static void MX_RTC_Init(void)
   */
   hrtc.Instance = RTC;
   hrtc.Init.HourFormat = RTC_HOURFORMAT_24;
-  hrtc.Init.AsynchPrediv = 127;
-  hrtc.Init.SynchPrediv = 255;
+  hrtc.Init.AsynchPrediv = 0;
+  hrtc.Init.SynchPrediv = 45;
   hrtc.Init.OutPut = RTC_OUTPUT_DISABLE;
   hrtc.Init.OutPutRemap = RTC_OUTPUT_REMAP_NONE;
   hrtc.Init.OutPutPolarity = RTC_OUTPUT_POLARITY_HIGH;
@@ -448,12 +463,30 @@ static void MX_RTC_Init(void)
   {
     Error_Handler();
   }
-  sDate.WeekDay = RTC_WEEKDAY_SATURDAY;
+  sDate.WeekDay = RTC_WEEKDAY_MONDAY;
   sDate.Month = RTC_MONTH_JUNE;
-  sDate.Date = 13;
+  sDate.Date = 15;
   sDate.Year = 26;
 
   if (HAL_RTC_SetDate(&hrtc, &sDate, RTC_FORMAT_BIN) != HAL_OK)
+  {
+    Error_Handler();
+  }
+
+  /** Enable the Alarm A
+  */
+  sAlarm.AlarmTime.Hours = 8;
+  sAlarm.AlarmTime.Minutes = 0;
+  sAlarm.AlarmTime.Seconds = 0;
+  sAlarm.AlarmTime.SubSeconds = 0;
+  sAlarm.AlarmTime.DayLightSaving = RTC_DAYLIGHTSAVING_NONE;
+  sAlarm.AlarmTime.StoreOperation = RTC_STOREOPERATION_RESET;
+  sAlarm.AlarmMask = RTC_ALARMMASK_DATEWEEKDAY;
+  sAlarm.AlarmSubSecondMask = RTC_ALARMSUBSECONDMASK_ALL;
+  sAlarm.AlarmDateWeekDaySel = RTC_ALARMDATEWEEKDAYSEL_DATE;
+  sAlarm.AlarmDateWeekDay = 1;
+  sAlarm.Alarm = RTC_ALARM_A;
+  if (HAL_RTC_SetAlarm_IT(&hrtc, &sAlarm, RTC_FORMAT_BIN) != HAL_OK)
   {
     Error_Handler();
   }
@@ -520,10 +553,10 @@ static void MX_GPIO_Init(void)
   __HAL_RCC_GPIOA_CLK_ENABLE();
 
   /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(GPIOC, SPI_CS_Pin|RST_Pin|COZ_PWR_Pin|DC_Pin, GPIO_PIN_RESET);
+  HAL_GPIO_WritePin(GPIOC, SPI_CS_Pin|RST_Pin|DC_Pin|COZ_PU_Pin, GPIO_PIN_RESET);
 
   /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(COZ_PU_GPIO_Port, COZ_PU_Pin, GPIO_PIN_SET);
+  HAL_GPIO_WritePin(COZ_PWR_GPIO_Port, COZ_PWR_Pin, GPIO_PIN_SET);
 
   /*Configure GPIO pins : SPI_CS_Pin RST_Pin COZ_PWR_Pin DC_Pin
                            COZ_PU_Pin */
