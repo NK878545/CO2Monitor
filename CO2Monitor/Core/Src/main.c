@@ -22,6 +22,7 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include <stdio.h>
+#include <stdbool.h>
 #include "driver_cozir_interface.h"
 #include "GUI_Paint.h"
 #include "EPD_2in13_V4.h"
@@ -61,6 +62,7 @@ RTC_TimeTypeDef sTime;
 RTC_DateTypeDef sDate;
 char time_buf[8];
 char date_buf[8];
+bool is_display_empty = true;
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -168,14 +170,6 @@ int main(void)
 	  printf("Error, sensor init failed\r\n");
   }
 
-  Paint_NewImage(co2_monitor_image, EPD_2in13_V4_WIDTH, EPD_2in13_V4_HEIGHT, 90, WHITE);
-  Paint_SelectImage(co2_monitor_image);
-  Paint_Clear(WHITE);
-  Paint_DrawString_EN(0, 0, "CO2:    ppm", &Font24, BLACK, WHITE);
-  Paint_DrawString_EN(0, 24, "Date:", &Font24, BLACK, WHITE);
-  Paint_DrawString_EN(0, 48, "Time:", &Font24, BLACK, WHITE);
-
-
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -195,6 +189,14 @@ int main(void)
 
 		  /* activate sensor power supply */
 		  HAL_GPIO_WritePin(COZ_PWR_GPIO_Port, COZ_PWR_Pin, GPIO_PIN_RESET);
+		  HAL_RTCEx_SetWakeUpTimer_IT(&hrtc, 3, RTC_WAKEUPCLOCK_CK_SPRE_16BITS);
+		  printf("entering stop2 and waiting for measurement to complete\r\n");
+		  HAL_SuspendTick();
+		  HAL_PWREx_EnterSTOP2Mode(PWR_STOPENTRY_WFI);
+		  SystemClock_Config();
+		  HAL_ResumeTick();
+		  HAL_RTCEx_DeactivateWakeUpTimer(&hrtc);
+		  HAL_Delay(1);
 		  /* activate i2c pull ups */
 		  HAL_GPIO_WritePin(COZ_PU_GPIO_Port, COZ_PU_Pin, GPIO_PIN_SET);
 		  /* activate the i2c bus */
@@ -210,6 +212,17 @@ int main(void)
 		  /* deactivate the i2c bus */
 		  HAL_I2C_DeInit(&hi2c3);
 
+
+		  if (is_display_empty == true)
+		  {
+			  Paint_NewImage(co2_monitor_image, EPD_2in13_V4_WIDTH, EPD_2in13_V4_HEIGHT, 90, WHITE);
+			  Paint_SelectImage(co2_monitor_image);
+			  Paint_Clear(WHITE);
+			  Paint_DrawString_EN(0, 0, "CO2:    ppm", &Font24, BLACK, WHITE);
+			  Paint_DrawString_EN(0, 24, "Date:", &Font24, BLACK, WHITE);
+			  Paint_DrawString_EN(0, 48, "Time:", &Font24, BLACK, WHITE);
+			  is_display_empty = false;
+		  }
 
 		  if (DEV_Module_Init() != 0)
 		  {
@@ -263,6 +276,19 @@ int main(void)
 		  HAL_RTCEx_SetWakeUpTimer_IT(&hrtc, 9, RTC_WAKEUPCLOCK_CK_SPRE_16BITS);
 	  }
 
+	  if (sDate.WeekDay == RTC_WEEKDAY_FRIDAY && sTime.Hours >= 20)
+	  {
+		  printf("wiping display for the weekend\r\n");
+		  DEV_Module_Init();
+		  EPD_2in13_V4_Init();
+		  EPD_2in13_V4_Clear();
+		  EPD_2in13_V4_Sleep();
+		  DEV_Delay_ms(2000);
+		  DEV_Module_Exit();
+		  is_display_empty = true;
+		  refresh_counter = 0;
+	  }
+
 	  printf("About to enter Stop2\r\n");
 	  HAL_SuspendTick();
 	  HAL_PWREx_EnterSTOP2Mode(PWR_STOPENTRY_WFI);
@@ -271,7 +297,6 @@ int main(void)
 	  HAL_RTCEx_DeactivateWakeUpTimer(&hrtc);
 	  HAL_Delay(1);
 	  printf("Coming out of Stop2\r\n");
-
 
   }
   /* USER CODE END 3 */
@@ -437,8 +462,8 @@ static void MX_RTC_Init(void)
   */
   hrtc.Instance = RTC;
   hrtc.Init.HourFormat = RTC_HOURFORMAT_24;
-  hrtc.Init.AsynchPrediv = 0;
-  hrtc.Init.SynchPrediv = 45;
+  hrtc.Init.AsynchPrediv = 127;
+  hrtc.Init.SynchPrediv = 255;
   hrtc.Init.OutPut = RTC_OUTPUT_DISABLE;
   hrtc.Init.OutPutRemap = RTC_OUTPUT_REMAP_NONE;
   hrtc.Init.OutPutPolarity = RTC_OUTPUT_POLARITY_HIGH;
