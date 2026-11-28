@@ -21,11 +21,10 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-#include <stdio.h>
-#include <stdbool.h>
+#include "user_interface.h"
+#include "sounds.h"
+#include "time_manager.h"
 #include "driver_cozir_interface.h"
-#include "GUI_Paint.h"
-#include "EPD_2in13_V4.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -36,6 +35,7 @@
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
 #define IMAGESIZE ((EPD_2in13_V4_WIDTH % 8 == 0)? (EPD_2in13_V4_WIDTH / 8 ): (EPD_2in13_V4_WIDTH / 8 + 1)) * EPD_2in13_V4_HEIGHT
+
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
@@ -46,30 +46,19 @@
 /* Private variables ---------------------------------------------------------*/
 I2C_HandleTypeDef hi2c3;
 
-UART_HandleTypeDef hlpuart1;
-
 RTC_HandleTypeDef hrtc;
 
 SPI_HandleTypeDef hspi1;
 
 /* USER CODE BEGIN PV */
-static cozir_handle_t gs_handle;        /**< cozir handle */
-uint16_t co2_ppm;
-UBYTE co2_monitor_image[IMAGESIZE];
-uint8_t refresh_counter = 0;
+static cozir_handle_t gs_handle;
 uint8_t loop_counter = 0;
-RTC_TimeTypeDef sTime;
-RTC_DateTypeDef sDate;
-char time_buf[8];
-char date_buf[8];
-bool is_display_empty = true;
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
 void SystemClock_Config(void);
 static void MX_GPIO_Init(void);
 static void MX_I2C3_Init(void);
-static void MX_LPUART1_UART_Init(void);
 static void MX_SPI1_Init(void);
 static void MX_RTC_Init(void);
 /* USER CODE BEGIN PFP */
@@ -78,30 +67,6 @@ static void MX_RTC_Init(void);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
-int _write(int fd, char* ptr, int len)
-{
-	HAL_StatusTypeDef hstatus;
-
-	if (fd == 1 || fd == 2)
-	{
-		hstatus = HAL_UART_Transmit(&hlpuart1, (uint8_t *) ptr, len, HAL_MAX_DELAY);
-
-		if(hstatus == HAL_OK)
-		{
-			return len;
-		}
-
-		else
-		{
-			return -1;
-		}
-
-	}
-
-	return -1;
-}
-
-
 uint8_t sensor_init()
 {
 	uint8_t res;
@@ -117,16 +82,8 @@ uint8_t sensor_init()
     /* cozir init */
     res = cozir_init(&gs_handle);
 
-    if (res != 0)
-    {
-        printf("cozir: init failed.\n");
-
-        return 1;
-    }
-
-    return 0;
+    return res;
 }
-
 /* USER CODE END 0 */
 
 /**
@@ -137,7 +94,12 @@ int main(void)
 {
 
   /* USER CODE BEGIN 1 */
-
+  uint16_t co2_ppm = 0;
+  UBYTE co2_monitor_image[IMAGESIZE];
+  uint8_t refresh_counter = 0;
+  RTC_TimeTypeDef sTime;
+  RTC_DateTypeDef sDate;
+  uint16_t previous_co2 = 65535;
   /* USER CODE END 1 */
 
   /* MCU Configuration--------------------------------------------------------*/
@@ -159,16 +121,26 @@ int main(void)
   /* Initialize all configured peripherals */
   MX_GPIO_Init();
   MX_I2C3_Init();
-  MX_LPUART1_UART_Init();
   MX_SPI1_Init();
   MX_RTC_Init();
   /* USER CODE BEGIN 2 */
+
+  HAL_SPI_DeInit(&hspi1);
+  HAL_I2C_DeInit(&hi2c3);
+
   uint8_t res = sensor_init();
 
   if (res != 0)
   {
 	  printf("Error, sensor init failed\r\n");
   }
+
+  HAL_NVIC_DisableIRQ(EXTI4_IRQn);
+  HAL_NVIC_DisableIRQ(EXTI9_5_IRQn);
+
+  Paint_NewImage(co2_monitor_image, EPD_2in13_V4_WIDTH, EPD_2in13_V4_HEIGHT, 0, WHITE);
+  Paint_SelectImage(co2_monitor_image);
+  Paint_Clear(WHITE);
 
   /* USER CODE END 2 */
 
@@ -179,31 +151,28 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
+
 	  HAL_RTC_GetTime(&hrtc, &sTime, RTC_FORMAT_BIN);
 	  HAL_RTC_GetDate(&hrtc, &sDate, RTC_FORMAT_BIN);
 
-	  if ((sDate.WeekDay != RTC_WEEKDAY_SATURDAY && sDate.WeekDay != RTC_WEEKDAY_SUNDAY) && (sTime.Hours >= 8 && sTime.Hours < 20))
+	  if (is_operating_time(&sTime, &sDate))
 	  {
-		  snprintf(time_buf, sizeof(time_buf), "%02d:%02d", sTime.Hours, sTime.Minutes);
-		  snprintf(date_buf, sizeof(date_buf), "%02d/%02d", sDate.Date, sDate.Month);
+		  HAL_RTCEx_SetWakeUpTimer_IT(&hrtc, 29, RTC_WAKEUPCLOCK_CK_SPRE_16BITS);
 
 		  /* activate sensor power supply */
 		  HAL_GPIO_WritePin(COZ_PWR_GPIO_Port, COZ_PWR_Pin, GPIO_PIN_RESET);
-		  HAL_RTCEx_SetWakeUpTimer_IT(&hrtc, 3, RTC_WAKEUPCLOCK_CK_SPRE_16BITS);
-		  printf("entering stop2 and waiting for measurement to complete\r\n");
+		  HAL_Delay(150);
+		  HAL_NVIC_EnableIRQ(EXTI9_5_IRQn);
 		  HAL_SuspendTick();
 		  HAL_PWREx_EnterSTOP2Mode(PWR_STOPENTRY_WFI);
 		  SystemClock_Config();
 		  HAL_ResumeTick();
-		  HAL_RTCEx_DeactivateWakeUpTimer(&hrtc);
-		  HAL_Delay(1);
+		  HAL_Delay(20);
 		  /* activate i2c pull ups */
 		  HAL_GPIO_WritePin(COZ_PU_GPIO_Port, COZ_PU_Pin, GPIO_PIN_SET);
 		  /* activate the i2c bus */
 		  MX_I2C3_Init();
-		  HAL_Delay(3800);
-		  res = cozir_get_co2(&gs_handle, &co2_ppm);
-		  printf("CO2: %u ppm\r\n", co2_ppm);
+		  uint8_t read_status = cozir_get_co2(&gs_handle, &co2_ppm);
 		  HAL_Delay(10);
 		  /* deactivate sensor power supply */
 		  HAL_GPIO_WritePin(COZ_PWR_GPIO_Port, COZ_PWR_Pin, GPIO_PIN_SET);
@@ -211,92 +180,71 @@ int main(void)
 		  HAL_GPIO_WritePin(COZ_PU_GPIO_Port, COZ_PU_Pin, GPIO_PIN_RESET);
 		  /* deactivate the i2c bus */
 		  HAL_I2C_DeInit(&hi2c3);
+		  HAL_NVIC_DisableIRQ(EXTI9_5_IRQn);
 
 
-		  if (is_display_empty == true)
-		  {
-			  Paint_NewImage(co2_monitor_image, EPD_2in13_V4_WIDTH, EPD_2in13_V4_HEIGHT, 90, WHITE);
-			  Paint_SelectImage(co2_monitor_image);
-			  Paint_Clear(WHITE);
-			  Paint_DrawString_EN(0, 0, "CO2:    ppm", &Font24, BLACK, WHITE);
-			  Paint_DrawString_EN(0, 24, "Date:", &Font24, BLACK, WHITE);
-			  Paint_DrawString_EN(0, 48, "Time:", &Font24, BLACK, WHITE);
-			  is_display_empty = false;
-		  }
-
-		  if (DEV_Module_Init() != 0)
-		  {
-			  printf("Error during display init");
-		  }
 
 		  if (refresh_counter == 0)
 		  {
-			  printf("Starting full refresh\r\n");
+			  paint_screen(&sTime, &sDate, co2_ppm, previous_co2, read_status);
+			  MX_SPI1_Init();
 			  EPD_2in13_V4_Init();
-			  Paint_ClearWindows(68, 0, 136, 23, WHITE);
-			  Paint_ClearWindows(85, 24, 170, 71, WHITE);
-			  Paint_DrawNum(68, 0, co2_ppm, &Font24, WHITE, BLACK);
-			  Paint_DrawString_EN(85, 24, date_buf, &Font24, BLACK, WHITE);
-			  Paint_DrawString_EN(85, 48, time_buf, &Font24, BLACK, WHITE);
-			  //EPD_2in13_V4_Clear();
 			  EPD_2in13_V4_Display(co2_monitor_image);
 			  refresh_counter = 5;
 		  }
 
 		  else
 		  {
-			  printf("Starting partial refresh\r\n");
+			  MX_SPI1_Init();
 			  EPD_2in13_V4_Init_Fast();
 			  send_image_to_backup_ram(co2_monitor_image);
-			  Paint_ClearWindows(68, 0, 136, 23, WHITE);
-			  Paint_ClearWindows(85, 24, 170, 71, WHITE);
-			  Paint_DrawNum(68, 0, co2_ppm, &Font24, WHITE, BLACK);
-			  Paint_DrawString_EN(85, 24, date_buf, &Font24, BLACK, WHITE);
-			  Paint_DrawString_EN(85, 48, time_buf, &Font24, BLACK, WHITE);
+			  paint_screen(&sTime, &sDate, co2_ppm, previous_co2, read_status);
 			  EPD_2in13_V4_Display_Partial(co2_monitor_image);
 			  refresh_counter --;
 		  }
 
-		  EPD_2in13_V4_Sleep();
-		  DEV_Delay_ms(2000);
 		  DEV_Module_Exit();
+		  HAL_SPI_DeInit(&hspi1);
 
-		  loop_counter ++;
-
-		  if (loop_counter == 1)
+		  if (read_status == 0 && co2_ppm >= 1000 && co2_ppm <= 5000)
 		  {
-			  EPD_2in13_V4_Init();
-			  EPD_2in13_V4_Clear();
-			  EPD_2in13_V4_Sleep();
-			  DEV_Delay_ms(2000);
-			  DEV_Module_Exit();
-			  break;
+			  sound_alert(50, 100);
 		  }
 
-		  HAL_RTCEx_SetWakeUpTimer_IT(&hrtc, 9, RTC_WAKEUPCLOCK_CK_SPRE_16BITS);
+		  previous_co2 = co2_ppm;
 	  }
 
-	  if (sDate.WeekDay == RTC_WEEKDAY_FRIDAY && sTime.Hours >= 20)
-	  {
-		  printf("wiping display for the weekend\r\n");
-		  DEV_Module_Init();
-		  EPD_2in13_V4_Init();
-		  EPD_2in13_V4_Clear();
-		  EPD_2in13_V4_Sleep();
-		  DEV_Delay_ms(2000);
-		  DEV_Module_Exit();
-		  is_display_empty = true;
-		  refresh_counter = 0;
-	  }
+	  HAL_GPIO_DeInit(COZ_RDY_GPIO_Port, COZ_RDY_Pin);
+	  HAL_GPIO_DeInit(BUSY_GPIO_Port, BUSY_Pin);
+	  GPIO_InitTypeDef GPIO_InitStruct = {0};
+	  GPIO_InitStruct.Mode  = GPIO_MODE_OUTPUT_PP;
+	  GPIO_InitStruct.Pull  = GPIO_NOPULL;
+	  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
 
-	  printf("About to enter Stop2\r\n");
+	  GPIO_InitStruct.Pin = SCK_Pin | DIN_Pin;
+	  HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
+	  HAL_GPIO_WritePin(GPIOA, SCK_Pin | DIN_Pin, GPIO_PIN_RESET);
+
+	  GPIO_InitStruct.Pin = GPIO_PIN_0 | GPIO_PIN_1;
+	  HAL_GPIO_Init(GPIOC, &GPIO_InitStruct);
+	  HAL_GPIO_WritePin(GPIOC, GPIO_PIN_0 | GPIO_PIN_1, GPIO_PIN_RESET);
+
+
+	  HAL_PWREx_EnableGPIOPullDown(PWR_GPIO_A, 0xFFFF);
+	  HAL_PWREx_EnableGPIOPullDown(PWR_GPIO_B, 0xFFFF);
+	  HAL_PWREx_EnableGPIOPullDown(PWR_GPIO_C, 0x3BFF);
+	  HAL_PWREx_EnableGPIOPullDown(PWR_GPIO_H, 0x0003);
+
+	  HAL_PWREx_EnableGPIOPullUp(PWR_GPIO_C, GPIO_PIN_10);
+	  HAL_PWREx_EnablePullUpPullDownConfig();
+
 	  HAL_SuspendTick();
 	  HAL_PWREx_EnterSTOP2Mode(PWR_STOPENTRY_WFI);
 	  SystemClock_Config();
 	  HAL_ResumeTick();
 	  HAL_RTCEx_DeactivateWakeUpTimer(&hrtc);
 	  HAL_Delay(1);
-	  printf("Coming out of Stop2\r\n");
+	  MX_GPIO_Init();
 
   }
   /* USER CODE END 3 */
@@ -405,40 +353,6 @@ static void MX_I2C3_Init(void)
 }
 
 /**
-  * @brief LPUART1 Initialization Function
-  * @param None
-  * @retval None
-  */
-static void MX_LPUART1_UART_Init(void)
-{
-
-  /* USER CODE BEGIN LPUART1_Init 0 */
-
-  /* USER CODE END LPUART1_Init 0 */
-
-  /* USER CODE BEGIN LPUART1_Init 1 */
-
-  /* USER CODE END LPUART1_Init 1 */
-  hlpuart1.Instance = LPUART1;
-  hlpuart1.Init.BaudRate = 9600;
-  hlpuart1.Init.WordLength = UART_WORDLENGTH_8B;
-  hlpuart1.Init.StopBits = UART_STOPBITS_1;
-  hlpuart1.Init.Parity = UART_PARITY_NONE;
-  hlpuart1.Init.Mode = UART_MODE_TX_RX;
-  hlpuart1.Init.HwFlowCtl = UART_HWCONTROL_NONE;
-  hlpuart1.Init.OneBitSampling = UART_ONE_BIT_SAMPLE_DISABLE;
-  hlpuart1.AdvancedInit.AdvFeatureInit = UART_ADVFEATURE_NO_INIT;
-  if (HAL_UART_Init(&hlpuart1) != HAL_OK)
-  {
-    Error_Handler();
-  }
-  /* USER CODE BEGIN LPUART1_Init 2 */
-
-  /* USER CODE END LPUART1_Init 2 */
-
-}
-
-/**
   * @brief RTC Initialization Function
   * @param None
   * @retval None
@@ -474,12 +388,20 @@ static void MX_RTC_Init(void)
   }
 
   /* USER CODE BEGIN Check_RTC_BKUP */
+  if (HAL_RTCEx_BKUPRead(&hrtc, RTC_BKP_DR0) == 0xDEADBEEF)
+  {
+	  if (HAL_RTC_SetAlarm_IT(&hrtc, &sAlarm, RTC_FORMAT_BIN) != HAL_OK)
+	  {
+		  Error_Handler();
+	  }
 
+	  return;
+  }
   /* USER CODE END Check_RTC_BKUP */
 
   /** Initialize RTC and set the Time and Date
   */
-  sTime.Hours = 11;
+  sTime.Hours = 15;
   sTime.Minutes = 43;
   sTime.Seconds = 0;
   sTime.DayLightSaving = RTC_DAYLIGHTSAVING_NONE;
@@ -489,8 +411,8 @@ static void MX_RTC_Init(void)
     Error_Handler();
   }
   sDate.WeekDay = RTC_WEEKDAY_MONDAY;
-  sDate.Month = RTC_MONTH_JUNE;
-  sDate.Date = 15;
+  sDate.Month = RTC_MONTH_NOVEMBER;
+  sDate.Date = 26;
   sDate.Year = 26;
 
   if (HAL_RTC_SetDate(&hrtc, &sDate, RTC_FORMAT_BIN) != HAL_OK)
@@ -516,7 +438,7 @@ static void MX_RTC_Init(void)
     Error_Handler();
   }
   /* USER CODE BEGIN RTC_Init 2 */
-
+  HAL_RTCEx_BKUPWrite(&hrtc, RTC_BKP_DR0, 0xDEADBEEF);
   /* USER CODE END RTC_Init 2 */
 
 }
@@ -578,15 +500,16 @@ static void MX_GPIO_Init(void)
   __HAL_RCC_GPIOA_CLK_ENABLE();
 
   /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(GPIOC, SPI_CS_Pin|RST_Pin|DC_Pin|COZ_PU_Pin, GPIO_PIN_RESET);
+  HAL_GPIO_WritePin(GPIOC, SOUND_Pin|SPI_CS_Pin|RST_Pin|DC_Pin
+                          |COZ_PU_Pin, GPIO_PIN_RESET);
 
   /*Configure GPIO pin Output Level */
   HAL_GPIO_WritePin(COZ_PWR_GPIO_Port, COZ_PWR_Pin, GPIO_PIN_SET);
 
-  /*Configure GPIO pins : SPI_CS_Pin RST_Pin COZ_PWR_Pin DC_Pin
-                           COZ_PU_Pin */
-  GPIO_InitStruct.Pin = SPI_CS_Pin|RST_Pin|COZ_PWR_Pin|DC_Pin
-                          |COZ_PU_Pin;
+  /*Configure GPIO pins : SOUND_Pin SPI_CS_Pin RST_Pin COZ_PWR_Pin
+                           DC_Pin COZ_PU_Pin */
+  GPIO_InitStruct.Pin = SOUND_Pin|SPI_CS_Pin|RST_Pin|COZ_PWR_Pin
+                          |DC_Pin|COZ_PU_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
@@ -594,9 +517,16 @@ static void MX_GPIO_Init(void)
 
   /*Configure GPIO pins : BUSY_Pin COZ_RDY_Pin */
   GPIO_InitStruct.Pin = BUSY_Pin|COZ_RDY_Pin;
-  GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
+  GPIO_InitStruct.Mode = GPIO_MODE_IT_FALLING;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   HAL_GPIO_Init(GPIOC, &GPIO_InitStruct);
+
+  /* EXTI interrupt init*/
+  HAL_NVIC_SetPriority(EXTI4_IRQn, 0, 0);
+  HAL_NVIC_EnableIRQ(EXTI4_IRQn);
+
+  HAL_NVIC_SetPriority(EXTI9_5_IRQn, 0, 0);
+  HAL_NVIC_EnableIRQ(EXTI9_5_IRQn);
 
   /* USER CODE BEGIN MX_GPIO_Init_2 */
 

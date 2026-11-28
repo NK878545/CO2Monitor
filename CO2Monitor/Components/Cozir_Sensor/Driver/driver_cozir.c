@@ -92,10 +92,7 @@ static uint8_t a_cozir_iic_read(cozir_handle_t *handle, uint8_t reg, uint8_t *da
         return 1;                                                            /* return error */
     }
 
-    else
-    {
-        return 0;                                                            /* success return 0 */
-    }
+    return 0;
 }
 
 /**
@@ -132,25 +129,10 @@ static uint8_t a_cozir_iic_write(cozir_handle_t *handle, uint8_t reg, uint8_t *d
         return 1;                                                                  /* return error */
     }
 
-    else
-    {
-        return 0;                                                                  /* success return 0 */
-    }
+    return 0;
 }
 
 
-
-/**
- * @brief      get co2 data
- * @param[in]  *handle pointer to a cozir handle structure
- * @param[out] *co2_value to be read
- * @return     status code
- *             - 0 success
- *             - 1 get co2_value failed
- *             - 2 handle is NULL
- *             - 3 handle is not initialized
- * @note       none
- */
 uint8_t cozir_get_co2(cozir_handle_t *handle, uint16_t *co2_value)
 {
     uint8_t res;
@@ -179,19 +161,6 @@ uint8_t cozir_get_co2(cozir_handle_t *handle, uint16_t *co2_value)
 }
 
 
-/**
- * @brief     set automatic self calibration status
- * @param[in] *handle pointer to a cozir handle structure
- * @param[in] status to be written
- * - 0x00 = disabled
- * - 0x02 = enabled
- * @return    status code
- *            - 0 success
- *            - 1 set automatic self calibration failed
- *            - 2 handle is NULL
- *            - 3 handle is not initialized
- * @note      none
- */
 uint8_t cozir_set_automatic_self_calibration(cozir_handle_t *handle, uint8_t status)
 {
 	uint8_t res;
@@ -219,19 +188,6 @@ uint8_t cozir_set_automatic_self_calibration(cozir_handle_t *handle, uint8_t sta
 }
 
 
-/**
- * @brief      get automatic self calibration status
- * @param[in]  *handle pointer to a cozir handle structure
- * @param[out] *status to be read
- * - 0x00 = disabled
- * - 0x02 = enabled
- * @return     status code
- *             - 0 success
- *             - 1 get automatic self calibration failed
- *             - 2 handle is NULL
- *             - 3 handle is not initialized
- * @note       none
- */
 uint8_t cozir_get_automatic_self_calibration(cozir_handle_t *handle, uint8_t *status)
 {
 	uint8_t res;
@@ -258,17 +214,6 @@ uint8_t cozir_get_automatic_self_calibration(cozir_handle_t *handle, uint8_t *st
 }
 
 
-/**
- * @brief     set automatic nPulses value
- * @param[in] *handle pointer to a cozir handle structure
- * @param[in] nPulses_value number of nPulses to be written
- * @return    status code
- *            - 0 success
- *            - 1 set nPulses failed
- *            - 2 handle is NULL
- *            - 3 handle is not initialized
- * @note      none
- */
 uint8_t cozir_set_nPulses(cozir_handle_t *handle, uint16_t nPulses_value)
 {
 	uint8_t res;
@@ -300,17 +245,6 @@ uint8_t cozir_set_nPulses(cozir_handle_t *handle, uint16_t nPulses_value)
 }
 
 
-/**
- * @brief      get nPulses value
- * @param[in]  *handle pointer to a cozir handle structure
- * @param[out] *nPulses_value to be read
- * @return     status code
- *             - 0 success
- *             - 1 get nPulses failed
- *             - 2 handle is NULL
- *             - 3 handle is not initialized
- * @note       none
- */
 uint8_t cozir_get_nPulses(cozir_handle_t *handle, uint16_t *nPulses_value)
 {
 	uint8_t res;
@@ -342,17 +276,6 @@ uint8_t cozir_get_nPulses(cozir_handle_t *handle, uint16_t *nPulses_value)
 }
 
 
-/**
- * @brief     set co2 value for zero in fresh air
- * @param[in] *handle pointer to a cozir handle structure
- * @param[in] co2_value to be written
- * @return    status code
- *            - 0 success
- *            - 1 set co2_value failed
- *            - 2 handle is NULL
- *            - 3 handle is not initialized
- * @note      none
- */
 uint8_t cozir_set_co2_in_fresh_air(cozir_handle_t *handle, uint16_t co2_value)
 {
 	uint8_t res;
@@ -382,17 +305,6 @@ uint8_t cozir_set_co2_in_fresh_air(cozir_handle_t *handle, uint16_t co2_value)
 }
 
 
-/**
- * @brief     get co2 value for zero in fresh air
- * @param[in] *handle pointer to a cozir handle structure
- * @param[in] *co2_value to be read
- * @return    status code
- *            - 0 success
- *            - 1 get co2_value failed failed
- *            - 2 handle is NULL
- *            - 3 handle is not initialized
- * @note      none
- */
 uint8_t cozir_get_co2_in_fresh_air(cozir_handle_t *handle, uint16_t *co2_value)
 {
 	uint8_t res;
@@ -422,16 +334,6 @@ uint8_t cozir_get_co2_in_fresh_air(cozir_handle_t *handle, uint16_t *co2_value)
 }
 
 
-/**
- * @brief     sets the zero point for fresh air
- * @param[in] *handle pointer to a cozir handle structure
- * @return    status code
- *            - 0 success
- *            - 1 set zero point in fresh air failed
- *            - 2 handle is NULL
- *            - 3 handle is not initialized
- * @note      none
- */
 uint8_t cozir_set_zero_point_in_fresh_air(cozir_handle_t *handle)
 {
 	uint8_t res;
@@ -461,16 +363,6 @@ uint8_t cozir_set_zero_point_in_fresh_air(cozir_handle_t *handle)
 }
 
 
-/**
- * @brief     initialize the chip
- * @param[in] *handle pointer to a cozir handle structure
- * @return    status code
- *            - 0 success
- *            - 1 iic initialization failed
- *            - 2 handle is NULL
- *            - 3 linked functions is NULL
- * @note      none
- */
 uint8_t cozir_init(cozir_handle_t *handle)
 { 
     if (handle == NULL)                                     /* check handle */
@@ -523,17 +415,7 @@ uint8_t cozir_init(cozir_handle_t *handle)
     return 0;                                               /* success return 0 */
 }
 
-/**
- * @brief     close the chip
- * @param[in] *handle pointer to a cozir handle structure
- * @return    status code
- *            - 0 success
- *            - 1 iic deinit failed
- *            - 2 handle is NULL
- *            - 3 handle is not initialized
- *            - 4 stop periodic measurement failed
- * @note      none
- */
+
 uint8_t cozir_deinit(cozir_handle_t *handle)
 {
     

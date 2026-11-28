@@ -32,7 +32,7 @@
 #define __EPD_2in13_V4_H_
 
 #include "DEV_Config.h"
-
+#include <stdbool.h>
 
 // Display resolution
 #define EPD_2in13_V4_WIDTH       122

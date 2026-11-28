@@ -30,7 +30,7 @@
 ******************************************************************************/
 #include "EPD_2in13_V4.h"
 #include "Debug.h"
-
+#include "main.h"
 /******************************************************************************
 function :	Software reset
 parameter:
@@ -75,17 +75,31 @@ static void EPD_2in13_V4_SendData(UBYTE Data)
 function :	Wait until the busy_pin goes LOW
 parameter:
 ******************************************************************************/
-void EPD_2in13_V4_ReadBusy(void)
+void EPD_2in13_V4_ReadBusy(bool it_driven)
 {
-    Debug("e-Paper busy\r\n");
-	while(1)
-	{	 //=1 BUSY
-		if(DEV_Digital_Read(EPD_BUSY_PIN)==0) 
-			break;
+	if (!it_driven)
+	{
+		Debug("e-Paper busy\r\n");
+		while(1)
+		{	 //=1 BUSY
+			if(DEV_Digital_Read(EPD_BUSY_PIN)==0)
+				break;
+			DEV_Delay_ms(10);
+		}
 		DEV_Delay_ms(10);
+		Debug("e-Paper busy release\r\n");
 	}
-	DEV_Delay_ms(10);
-    Debug("e-Paper busy release\r\n");
+
+	else
+	{
+		HAL_NVIC_EnableIRQ(EXTI4_IRQn);
+	    HAL_SuspendTick();
+	    HAL_PWREx_EnterSTOP2Mode(PWR_STOPENTRY_WFI);
+		SystemClock_Config();
+		HAL_ResumeTick();
+		HAL_Delay(1);
+		HAL_NVIC_DisableIRQ(EXTI4_IRQn);
+	}
 }
 
 /******************************************************************************
@@ -134,7 +148,7 @@ static void EPD_2in13_V4_TurnOnDisplay(void)
 	EPD_2in13_V4_SendCommand(0x22); // Display Update Control
 	EPD_2in13_V4_SendData(0xf7);
 	EPD_2in13_V4_SendCommand(0x20); // Activate Display Update Sequence
-	EPD_2in13_V4_ReadBusy();
+	EPD_2in13_V4_ReadBusy(true);
 }
 
 static void EPD_2in13_V4_TurnOnDisplay_Fast(void)
@@ -142,7 +156,7 @@ static void EPD_2in13_V4_TurnOnDisplay_Fast(void)
 	EPD_2in13_V4_SendCommand(0x22); // Display Update Control
 	EPD_2in13_V4_SendData(0xc7);	// fast:0x0c, quality:0x0f, 0xcf
 	EPD_2in13_V4_SendCommand(0x20); // Activate Display Update Sequence
-	EPD_2in13_V4_ReadBusy();
+	EPD_2in13_V4_ReadBusy(true);
 }
 
 static void EPD_2in13_V4_TurnOnDisplay_Partial(void)
@@ -150,7 +164,7 @@ static void EPD_2in13_V4_TurnOnDisplay_Partial(void)
 	EPD_2in13_V4_SendCommand(0x22); // Display Update Control
 	EPD_2in13_V4_SendData(0xff);	// fast:0x0c, quality:0x0f, 0xcf
 	EPD_2in13_V4_SendCommand(0x20); // Activate Display Update Sequence
-	EPD_2in13_V4_ReadBusy();
+	EPD_2in13_V4_ReadBusy(true);
 }
 
 /******************************************************************************
@@ -161,9 +175,9 @@ void EPD_2in13_V4_Init(void)
 {
 	EPD_2in13_V4_Reset();
 
-	EPD_2in13_V4_ReadBusy();   
+	EPD_2in13_V4_ReadBusy(false);
 	EPD_2in13_V4_SendCommand(0x12);  //SWRESET
-	EPD_2in13_V4_ReadBusy();   
+	EPD_2in13_V4_ReadBusy(false);
 		
 	EPD_2in13_V4_SendCommand(0x01); //Driver output control      
 	EPD_2in13_V4_SendData(0xF9);
@@ -185,7 +199,7 @@ void EPD_2in13_V4_Init(void)
 		
 	EPD_2in13_V4_SendCommand(0x18); //Read built-in temperature sensor
 	EPD_2in13_V4_SendData(0x80);	
-	EPD_2in13_V4_ReadBusy();  
+	EPD_2in13_V4_ReadBusy(false);
 }
 
 void EPD_2in13_V4_Init_Fast(void)
@@ -193,7 +207,7 @@ void EPD_2in13_V4_Init_Fast(void)
 	EPD_2in13_V4_Reset();
 
 	EPD_2in13_V4_SendCommand(0x12);  //SWRESET
-	EPD_2in13_V4_ReadBusy();   
+	EPD_2in13_V4_ReadBusy(false);
 
 	EPD_2in13_V4_SendCommand(0x18); //Read built-in temperature sensor
 	EPD_2in13_V4_SendData(0x80);
@@ -207,7 +221,7 @@ void EPD_2in13_V4_Init_Fast(void)
 	EPD_2in13_V4_SendCommand(0x22); // Load temperature value
 	EPD_2in13_V4_SendData(0xB1);		
 	EPD_2in13_V4_SendCommand(0x20);	
-	EPD_2in13_V4_ReadBusy();   
+	EPD_2in13_V4_ReadBusy(false);
 
 	EPD_2in13_V4_SendCommand(0x1A); // Write to temperature register
 	EPD_2in13_V4_SendData(0x64);		
@@ -216,7 +230,7 @@ void EPD_2in13_V4_Init_Fast(void)
 	EPD_2in13_V4_SendCommand(0x22); // Load temperature value
 	EPD_2in13_V4_SendData(0x91);		
 	EPD_2in13_V4_SendCommand(0x20);	
-	EPD_2in13_V4_ReadBusy();   
+	EPD_2in13_V4_ReadBusy(false);
 }
 
 /******************************************************************************

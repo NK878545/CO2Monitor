@@ -53,10 +53,12 @@ extern "C" {
 void Error_Handler(void);
 
 /* USER CODE BEGIN EFP */
-
+void SystemClock_Config(void);
 /* USER CODE END EFP */
 
 /* Private defines -----------------------------------------------------------*/
+#define SOUND_Pin GPIO_PIN_2
+#define SOUND_GPIO_Port GPIOC
 #define SPI_CS_Pin GPIO_PIN_3
 #define SPI_CS_GPIO_Port GPIOC
 #define SCK_Pin GPIO_PIN_1
@@ -65,10 +67,12 @@ void Error_Handler(void);
 #define DIN_GPIO_Port GPIOA
 #define BUSY_Pin GPIO_PIN_4
 #define BUSY_GPIO_Port GPIOC
+#define BUSY_EXTI_IRQn EXTI4_IRQn
 #define RST_Pin GPIO_PIN_6
 #define RST_GPIO_Port GPIOC
 #define COZ_RDY_Pin GPIO_PIN_8
 #define COZ_RDY_GPIO_Port GPIOC
+#define COZ_RDY_EXTI_IRQn EXTI9_5_IRQn
 #define COZ_PWR_Pin GPIO_PIN_10
 #define COZ_PWR_GPIO_Port GPIOC
 #define DC_Pin GPIO_PIN_11
