@@ -157,33 +157,41 @@ int main(void)
 
 	  if (is_operating_time(&sTime, &sDate))
 	  {
-		  HAL_RTCEx_SetWakeUpTimer_IT(&hrtc, 29, RTC_WAKEUPCLOCK_CK_SPRE_16BITS);
+		  /* configure RTC wake up timer. timer MUST exceed the active phase duration (measurement + display + sound alert)
+		   * to prevent the interrupt from occurring before entering stop2 at the end of the loop, otherwise the device fails to wake up */
+		  HAL_RTCEx_SetWakeUpTimer_IT(&hrtc, 299, RTC_WAKEUPCLOCK_CK_SPRE_16BITS);
 
 		  /* activate sensor power supply */
 		  HAL_GPIO_WritePin(COZ_PWR_GPIO_Port, COZ_PWR_Pin, GPIO_PIN_RESET);
+
+		  /* wait for the first ready pulse to pass */
 		  HAL_Delay(150);
+
 		  HAL_NVIC_EnableIRQ(EXTI9_5_IRQn);
 		  HAL_SuspendTick();
 		  HAL_PWREx_EnterSTOP2Mode(PWR_STOPENTRY_WFI);
 		  SystemClock_Config();
 		  HAL_ResumeTick();
 		  HAL_Delay(20);
-		  /* activate i2c pull ups */
+
+		  /* activate i2c interface */
 		  HAL_GPIO_WritePin(COZ_PU_GPIO_Port, COZ_PU_Pin, GPIO_PIN_SET);
-		  /* activate the i2c bus */
 		  MX_I2C3_Init();
+
 		  uint8_t read_status = cozir_get_co2(&gs_handle, &co2_ppm);
+
+		  /* wait for the sensor control interface to be available again */
 		  HAL_Delay(10);
-		  /* deactivate sensor power supply */
+
+		  /* deactivate sensor power supply and i2c interface */
 		  HAL_GPIO_WritePin(COZ_PWR_GPIO_Port, COZ_PWR_Pin, GPIO_PIN_SET);
-		  /* Deactivate i2c pull ups */
 		  HAL_GPIO_WritePin(COZ_PU_GPIO_Port, COZ_PU_Pin, GPIO_PIN_RESET);
-		  /* deactivate the i2c bus */
 		  HAL_I2C_DeInit(&hi2c3);
+
 		  HAL_NVIC_DisableIRQ(EXTI9_5_IRQn);
 
 
-
+		  /* full refresh */
 		  if (refresh_counter == 0)
 		  {
 			  paint_screen(&sTime, &sDate, co2_ppm, previous_co2, read_status);
@@ -193,6 +201,7 @@ int main(void)
 			  refresh_counter = 5;
 		  }
 
+		  /* partial refresh */
 		  else
 		  {
 			  MX_SPI1_Init();
@@ -214,6 +223,7 @@ int main(void)
 		  previous_co2 = co2_ppm;
 	  }
 
+	  /* configure GPIO pins for stop2 */
 	  HAL_GPIO_DeInit(COZ_RDY_GPIO_Port, COZ_RDY_Pin);
 	  HAL_GPIO_DeInit(BUSY_GPIO_Port, BUSY_Pin);
 	  GPIO_InitTypeDef GPIO_InitStruct = {0};
@@ -228,7 +238,6 @@ int main(void)
 	  GPIO_InitStruct.Pin = GPIO_PIN_0 | GPIO_PIN_1;
 	  HAL_GPIO_Init(GPIOC, &GPIO_InitStruct);
 	  HAL_GPIO_WritePin(GPIOC, GPIO_PIN_0 | GPIO_PIN_1, GPIO_PIN_RESET);
-
 
 	  HAL_PWREx_EnableGPIOPullDown(PWR_GPIO_A, 0xFFFF);
 	  HAL_PWREx_EnableGPIOPullDown(PWR_GPIO_B, 0xFFFF);
