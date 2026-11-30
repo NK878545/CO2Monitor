@@ -34,17 +34,26 @@ void paint_screen(RTC_TimeTypeDef *time, RTC_DateTypeDef *date, uint16_t co2_ppm
 
 	Paint_DrawLine(0, 40, 121, 40, BLACK, 1, LINE_STYLE_SOLID);
 	Paint_DrawLine(0, 65, 121, 65, BLACK, 1, LINE_STYLE_SOLID);
+
+	/* write current CO2 concentration into the image buffer */
 	Paint_DrawNum(1, 70, co2_ppm, &Font24, WHITE, BLACK);
 	Paint_DrawString_EN(71, 70, "ppm", &Font24, BLACK, WHITE);
+
+	/* write date and time into the image buffer */
 	Paint_DrawString_EN(26, 20, date_buf, &Font20, BLACK, WHITE);
 	Paint_DrawString_EN(26, 0, time_buf, &Font20, BLACK, WHITE);
+
+	/* write CO2 rating into the image buffer */
 	Paint_DrawString_EN(8, 115, status_text, &Font20, BLACK, WHITE);
+
+	/* write the visual warning into the image buffer if the CO2 threshold has been reached */
 	if (co2_ppm >= CO2_LIMIT)
 	{
 		Paint_DrawString_EN(1, 150, " BITTE ", &Font24, WHITE, BLACK);
 		Paint_DrawString_EN(1, 170, "LUEFTEN", &Font24, WHITE, BLACK);
 	}
 
+    /* write the CO2 difference and trend arrow into the image buffer if a previous measurement is available */
 	if (prev_co2 != 65535)
 	{
 	uint16_t co2_diff = calculate_co2_difference(prev_co2, co2_ppm);

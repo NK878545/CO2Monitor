@@ -55,7 +55,7 @@
 #define COZIR_ADDRESS             (0x41 << 1)              /**< chip iic address */
 
 /**
- * @brief chip command definition
+ * @brief chip register definition
  */
 #define COZIR_CO2_REG							0x02U               /**< Cozir co2 register address */
 #define COZIR_nPULSES_REG						0x2AU			    /**< Cozir nPulses register address */
